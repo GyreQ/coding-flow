@@ -2,6 +2,7 @@ import type { JSX } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import type { ChatMessage, Requirement } from '@shared/types'
 import { IconSend, IconSparkle } from './icons'
+import { relTime } from '../status'
 
 export default function ClarificationChat({ req }: { req: Requirement }): JSX.Element {
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -43,13 +44,19 @@ export default function ClarificationChat({ req }: { req: Requirement }): JSX.El
   const done = lastAi?.content.startsWith('CLARIFICATION_DONE')
 
   return (
-    <div className="chat">
+    <section className="card chat-card">
+      <div className="card-head">
+        <h2 className="card-title">
+          <IconSparkle />
+          澄清访谈
+        </h2>
+        <span className={`badge ${done ? 'done' : 'neutral'}`}>
+          {done ? '已完成' : '进行中'} · {messages.length} 条消息
+        </span>
+      </div>
       <div className="chat-messages" aria-live="polite">
         {messages.length === 0 && !busy && (
           <div className="chat-empty">
-            <div className="chat-empty-icon">
-              <IconSparkle width={22} height={22} />
-            </div>
             <p>
               澄清还没开始。发送第一条消息，AI 工程师会<b>一次一问</b>把需求盘清楚
               <br />
@@ -57,27 +64,49 @@ export default function ClarificationChat({ req }: { req: Requirement }): JSX.El
             </p>
           </div>
         )}
-        {messages.map((m) => (
-          <div key={m.id} className={`bubble ${m.role}`}>
-            <div className="bubble-role">{m.role === 'user' ? '我' : 'AI 工程师'}</div>
-            <div className="bubble-content">
-              {m.content.startsWith('CLARIFICATION_DONE')
-                ? m.content.replace('CLARIFICATION_DONE', '【澄清完成】')
-                : m.content}
+        {messages.map((m) =>
+          m.content.startsWith('CLARIFICATION_DONE') ? (
+            <div key={m.id} className="message">
+              <div className="message-avatar">
+                <IconSparkle width={14} height={14} />
+              </div>
+              <div className="message-content">
+                <div className="message-role">CODINGFLOW AI · {relTime(m.createdAt)}</div>
+                <div className="bubble">
+                  {m.content.replace('CLARIFICATION_DONE', '【澄清完成】')}
+                </div>
+              </div>
             </div>
-          </div>
-        ))}
+          ) : (
+            <div key={m.id} className={`message ${m.role === 'user' ? 'user' : ''}`}>
+              <div className="message-avatar">
+                {m.role === 'user' ? '我' : <IconSparkle width={14} height={14} />}
+              </div>
+              <div className="message-content">
+                <div className="message-role">
+                  {m.role === 'user' ? '我' : 'CODINGFLOW AI'} · {relTime(m.createdAt)}
+                </div>
+                <div className="bubble">{m.content}</div>
+              </div>
+            </div>
+          )
+        )}
         {busy && (
-          <div className="bubble ai">
-            <div className="bubble-role">AI 工程师</div>
-            <div className="bubble-content typing">思考中…（claude CLI 无头调用）</div>
+          <div className="message">
+            <div className="message-avatar">
+              <IconSparkle width={14} height={14} />
+            </div>
+            <div className="message-content">
+              <div className="message-role">CODINGFLOW AI</div>
+              <div className="bubble typing">思考中…（claude CLI 无头调用）</div>
+            </div>
           </div>
         )}
         <div ref={bottomRef} />
       </div>
       {done && <div className="chat-done">AI 判断澄清已覆盖足够，可以定稿 PRD 了。</div>}
       {error && (
-        <div className="error" role="alert">
+        <div className="error" role="alert" style={{ padding: '0 16px' }}>
           {error}
         </div>
       )}
@@ -93,10 +122,10 @@ export default function ClarificationChat({ req }: { req: Requirement }): JSX.El
               send()
             }
           }}
-          placeholder={closed ? '需求已关闭' : '回答 AI 的问题，或补充新信息（⌘+Enter 发送）'}
+          placeholder={closed ? '需求已关闭' : '回答 AI 的问题，或补充新信息（Ctrl+Enter 发送）'}
         />
         <button
-          className="primary send-btn"
+          className="btn primary"
           onClick={send}
           disabled={busy || closed || !text.trim()}
           aria-label="发送消息"
@@ -105,6 +134,6 @@ export default function ClarificationChat({ req }: { req: Requirement }): JSX.El
           发送
         </button>
       </div>
-    </div>
+    </section>
   )
 }

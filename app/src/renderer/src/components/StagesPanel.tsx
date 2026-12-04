@@ -1,8 +1,9 @@
 import type { JSX } from 'react'
 import { useCallback, useEffect, useState } from 'react'
-import type { Requirement, Stage } from '@shared/types'
+import type { Requirement, RequirementStatus, Stage } from '@shared/types'
 import { STAGE_STATUS_LABELS } from '@shared/types'
-import { IconLayers, IconSparkle, IconX } from './icons'
+import { IconCheck, IconLayers, IconPause, IconPlay, IconSparkle } from './icons'
+import { STATUS_BADGE } from '../status'
 
 const CAN_PLAN = ['planned']
 const CAN_RUN = ['planned', 'executing']
@@ -36,7 +37,6 @@ export default function StagesPanel({
   useEffect(() => {
     const off = window.api.on.stageEvent((ev) => {
       if (ev.reqId !== req.id) return
-      const time = new Date().toLocaleTimeString('zh-CN', { hour12: false })
       const line =
         ev.type === 'run_started'
           ? `启动执行（provider: ${ev.provider}）`
@@ -47,13 +47,13 @@ export default function StagesPanel({
               : ev.type === 'stage_failed'
                 ? `失败：${ev.stageTitle} — ${ev.error ?? ''}`
                 : ev.type === 'run_done'
-                  ? '全部阶段完成，可进入 AI Review（P3）'
+                  ? '全部阶段完成，可进入 AI 审查'
                   : ev.type === 'run_stopped'
                     ? '执行已停止'
                     : ev.type === 'ai_fallback'
                       ? `AI 通道回退直连：${ev.error ?? ''}`
                       : `已拆分 ${ev.count ?? 0} 个阶段`
-      setEventLog((prev) => [...prev.slice(-49), `${time}  ${line}`])
+      setEventLog((prev) => [...prev.slice(-49), line])
       reload()
       if (ev.type === 'run_started' || ev.type === 'run_done') onRefresh()
     })
@@ -100,14 +100,15 @@ export default function StagesPanel({
 
   const allCompleted = stages.length > 0 && stages.every((s) => s.status === 'completed')
   const hasFailed = stages.some((s) => s.status === 'failed')
+  const completedCount = stages.filter((s) => s.status === 'completed').length
   const showPlan = CAN_PLAN.includes(req.status)
   const showRun = CAN_RUN.includes(req.status) && stages.length > 0 && !allCompleted
 
   return (
     <div className="stages">
       {stages.length === 0 ? (
-        <div className="stages-empty">
-          <div className="chat-empty-icon">
+        <div className="card stages-empty">
+          <div className="stages-empty-icon">
             <IconLayers width={22} height={22} />
           </div>
           <p>还没有阶段</p>
@@ -117,7 +118,12 @@ export default function StagesPanel({
               : '先完成澄清并定稿 PRD，再拆分阶段'}
           </span>
           {showPlan && (
-            <button className="primary" onClick={plan} disabled={planning}>
+            <button
+              className="btn primary"
+              onClick={plan}
+              disabled={planning}
+              style={{ marginTop: 8 }}
+            >
               <IconSparkle />
               {planning ? 'AI 拆分中…（约 1-3 分钟）' : 'AI 拆分阶段'}
             </button>
@@ -125,32 +131,45 @@ export default function StagesPanel({
         </div>
       ) : (
         <>
+          <div className="card stage-summary">
+            <div>
+              <h2>
+                {stages.length} 个垂直切片 · {completedCount} 个已完成
+              </h2>
+              <p>按依赖自动调度，可并行阶段将在独立 worktree 中执行。</p>
+            </div>
+            {showRun && !running && (
+              <button className="btn primary" onClick={run}>
+                <IconPlay />
+                {hasFailed ? '继续执行' : '开始执行'}
+              </button>
+            )}
+            {running && (
+              <button className="btn danger" onClick={stop}>
+                <IconPause />
+                停止执行
+              </button>
+            )}
+          </div>
           <div className="stage-list">
             {stages.map((s) => (
-              <div key={s.id} className={`stage-card status-${s.status}`}>
-                <div className="stage-order">{s.sortOrder}</div>
-                <div className="stage-main">
-                  <div className="stage-head">
-                    <b>{s.title}</b>
-                    <span className={`stage-status status-${s.status}`}>
-                      {s.status === 'running' && <i className="spinner" />}
+              <article
+                key={s.id}
+                className={`card stage-card ${s.status === 'completed' ? 'completed' : s.status === 'running' ? 'running' : s.status === 'failed' ? 'failed' : ''}`}
+              >
+                <div className="stage-number">
+                  {s.status === 'completed' ? <IconCheck width={13} height={13} /> : s.sortOrder}
+                </div>
+                <div>
+                  <div className="stage-name">
+                    <h3>
+                      {String(s.sortOrder).padStart(2, '0')} · {s.title}
+                    </h3>
+                    {s.status === 'running' && <i className="spinner" />}
+                    <span className={`badge ${STATUS_BADGE[statusToReq(s.status)]}`}>
                       {STAGE_STATUS_LABELS[s.status]}
                     </span>
                   </div>
-                  {s.dependsOn.length > 0 && (
-                    <div className="stage-deps">
-                      依赖：
-                      {s.dependsOn.map((depId, i) => {
-                        const dep = stages.find((x) => x.id === depId)
-                        return (
-                          <span key={depId} className="dep-chip">
-                            {dep ? `${dep.sortOrder}. ${dep.title}` : '？'}
-                            {i < s.dependsOn.length - 1 ? '' : ''}
-                          </span>
-                        )
-                      })}
-                    </div>
-                  )}
                   {s.acceptance.length > 0 && (
                     <ul className="stage-acceptance">
                       {s.acceptance.slice(0, 4).map((a, i) => (
@@ -161,12 +180,20 @@ export default function StagesPanel({
                       )}
                     </ul>
                   )}
-                  <div className="stage-meta">
-                    <span className="agent-chip">{s.agentPref || 'claude'}</span>
-                    <span className="branch-chip">
+                  <div className="stage-tags">
+                    <span className="chip">
+                      <IconLayers width={10} height={10} />
+                      {s.agentPref || 'claude'}
+                    </span>
+                    <span className="chip code">
                       {req.repoUrl ? `feature/…-s${s.sortOrder}` : '无 git（串行执行）'}
                     </span>
-                    {s.status === 'completed' && <span className="done-chip">✓ 证据已存档</span>}
+                    {s.dependsOn.length > 0 && (
+                      <span className="chip">
+                        依赖 {s.dependsOn.map((d) => stageNo(stages, d)).join('、')}
+                      </span>
+                    )}
+                    {s.status === 'completed' && <span className="chip">证据已存档</span>}
                     {s.status === 'failed' && (
                       <button className="link-btn" onClick={() => retry(s.id)}>
                         重试此阶段
@@ -174,32 +201,27 @@ export default function StagesPanel({
                     )}
                   </div>
                 </div>
-              </div>
+                <div className="stage-side">
+                  {s.status === 'running' ? <time>执行中</time> : null}
+                  {s.status === 'completed' ? <time>已完成</time> : null}
+                  {s.status === 'failed' ? <time>失败</time> : null}
+                  {s.status === 'pending' || s.status === 'ready' ? (
+                    <time>{s.status === 'ready' ? '就绪' : '等待依赖'}</time>
+                  ) : null}
+                </div>
+              </article>
             ))}
           </div>
 
-          <div className="stage-toolbar">
-            {showRun && !running && (
-              <button className="primary" onClick={run}>
-                <IconLayers />
-                {hasFailed ? '继续执行' : '开始执行'}
-              </button>
-            )}
-            {running && (
-              <button className="danger" onClick={stop}>
-                <IconX />
-                停止执行
-              </button>
-            )}
-            {allCompleted && (
-              <div className="stage-all-done">
-                全部阶段完成，执行记录与证据已存档到文档中心。AI Review + GitLab MR 将在 P3 接入。
-              </div>
-            )}
-            {!showRun && !running && !allCompleted && req.status === 'executing' && hasFailed && (
-              <div className="hint">存在失败阶段，点击阶段卡片上的「重试此阶段」恢复。</div>
-            )}
-          </div>
+          {allCompleted && (
+            <div className="review-done">
+              <IconCheck />
+              全部阶段完成，执行记录与证据已存档到文档中心，可进入「审查」。
+            </div>
+          )}
+          {!showRun && !running && !allCompleted && req.status === 'executing' && hasFailed && (
+            <p className="settings-hint">存在失败阶段，点击阶段卡片上的「重试此阶段」恢复。</p>
+          )}
         </>
       )}
 
@@ -210,15 +232,33 @@ export default function StagesPanel({
       )}
 
       {eventLog.length > 0 && (
-        <div className="event-log">
-          <div className="event-log-title">执行事件流</div>
-          {eventLog.map((line, i) => (
-            <div key={i} className="event-line">
-              {line}
-            </div>
-          ))}
+        <div className="terminal">
+          <div className="terminal-head">
+            <span>EXECUTION EVENTS</span>
+            <span>执行事件流</span>
+          </div>
+          <div className="terminal-body">
+            {eventLog.map((line, i) => (
+              <div key={i} className={`terminal-line ${line.startsWith('失败') ? 'warn' : ''}`}>
+                {line}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>
   )
+}
+
+/** 阶段状态 → 徽章语义色 */
+function statusToReq(status: Stage['status']): RequirementStatus {
+  if (status === 'running') return 'executing'
+  if (status === 'completed') return 'merged'
+  if (status === 'failed') return 'failed'
+  return 'planned'
+}
+
+function stageNo(stages: Stage[], id: string): string {
+  const dep = stages.find((x) => x.id === id)
+  return dep ? `${dep.sortOrder}. ${dep.title}` : '？'
 }

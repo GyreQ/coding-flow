@@ -1,7 +1,15 @@
-import { useEffect, useState } from 'react'
 import type { JSX } from 'react'
+import { useEffect, useState } from 'react'
 import type { DocMeta, Requirement } from '@shared/types'
-import { IconDoc } from './icons'
+import { IconChat, IconCode, IconDoc, IconShield } from './icons'
+import { relTime } from '../status'
+
+const KIND_ICON: Record<string, JSX.Element> = {
+  prd: <IconDoc />,
+  spec: <IconCode />,
+  review: <IconShield />,
+  transcript: <IconChat />
+}
 
 export default function DocsPanel({ req }: { req: Requirement }): JSX.Element {
   const [docs, setDocs] = useState<DocMeta[]>([])
@@ -45,20 +53,20 @@ export default function DocsPanel({ req }: { req: Requirement }): JSX.Element {
   const current = docs.find((d) => d.id === selectedId)
 
   return (
-    <div className="docs">
-      <div className="docs-list">
+    <div className="docs-layout">
+      <aside className="docs-nav">
         {docs.map((d) => (
           <button
             key={d.id}
-            className={`doc-item ${selectedId === d.id ? 'active' : ''}`}
+            className={`doc-nav-item ${selectedId === d.id ? 'active' : ''}`}
             onClick={() => setSelectedId(d.id)}
           >
-            <span className="doc-icon">
-              <IconDoc />
-            </span>
-            <span className="doc-body">
-              <span className="doc-title">{d.title}</span>
-              <span className={`doc-kind kind-${d.kind}`}>{d.kind.toUpperCase()}</span>
+            {KIND_ICON[d.kind] ?? <IconDoc />}
+            <span>
+              <b>{d.title}</b>
+              <span>
+                {d.kind.toUpperCase()} · v{d.version}
+              </span>
             </span>
           </button>
         ))}
@@ -69,14 +77,23 @@ export default function DocsPanel({ req }: { req: Requirement }): JSX.Element {
             <span>定稿 PRD 后会生成在这里</span>
           </div>
         )}
-      </div>
-      <div className="doc-view">
+      </aside>
+      <article className="document">
         {current ? (
-          <pre>{contents[current.id] ?? '加载中…'}</pre>
+          <>
+            <div className="document-label">
+              {current.kind.toUpperCase()} / {current.reqId} / V{current.version}
+            </div>
+            <h1>{current.title}</h1>
+            <div className="document-meta">
+              创建于 {relTime(current.createdAt)} · v{current.version}
+            </div>
+            <pre>{contents[current.id] ?? '加载中…'}</pre>
+          </>
         ) : (
-          <div className="empty">选择左侧文档查看</div>
+          docs.length > 0 && <div className="docs-empty">选择左侧文档查看</div>
         )}
-      </div>
+      </article>
       {error && <div className="error">{error}</div>}
     </div>
   )

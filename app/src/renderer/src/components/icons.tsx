@@ -141,25 +141,125 @@ export function IconShield(p: P): JSX.Element {
   )
 }
 
-/** 应用 Logo：渐变方块 + 流程节点 */
+export function IconCode(p: P): JSX.Element {
+  return (
+    <svg {...base(p)}>
+      <path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14" />
+    </svg>
+  )
+}
+
+export function IconSun(p: P): JSX.Element {
+  return (
+    <svg {...base(p)}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.32-11.32 1.41-1.41" />
+    </svg>
+  )
+}
+
+export function IconMoon(p: P): JSX.Element {
+  return (
+    <svg {...base(p)}>
+      <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" />
+    </svg>
+  )
+}
+
+export function IconChevronRight(p: P): JSX.Element {
+  return (
+    <svg {...base(p)}>
+      <path d="m9 6 6 6-6 6" />
+    </svg>
+  )
+}
+
+export function IconExternal(p: P): JSX.Element {
+  return (
+    <svg {...base(p)}>
+      <path d="M14 4h6v6M20 4l-9 9M18 13v7H4V6h7" />
+    </svg>
+  )
+}
+
+export function IconCheck(p: P): JSX.Element {
+  return (
+    <svg {...base(p)}>
+      <path d="m5 12 4 4L19 6" />
+    </svg>
+  )
+}
+
+export function IconClock(p: P): JSX.Element {
+  return (
+    <svg {...base(p)}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  )
+}
+
+export function IconInbox(p: P): JSX.Element {
+  return (
+    <svg {...base(p)}>
+      <path d="M4 4h16v16H4z" />
+      <path d="M4 14h4l2 3h4l2-3h4" />
+    </svg>
+  )
+}
+
+export function IconBot(p: P): JSX.Element {
+  return (
+    <svg {...base(p)}>
+      <rect x="4" y="7" width="16" height="13" rx="3" />
+      <path d="M12 3v4M8 12h.01M16 12h.01M8 16h8" />
+    </svg>
+  )
+}
+
+export function IconPlay(p: P): JSX.Element {
+  return (
+    <svg {...base(p)}>
+      <path d="m8 5 11 7-11 7z" />
+    </svg>
+  )
+}
+
+export function IconPause(p: P): JSX.Element {
+  return (
+    <svg {...base(p)}>
+      <path d="M8 5v14M16 5v14" />
+    </svg>
+  )
+}
+
+export function IconMore(p: P): JSX.Element {
+  return (
+    <svg {...base(p)}>
+      <circle cx="5" cy="12" r="1" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
+      <circle cx="19" cy="12" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+/** 应用 Logo：多路并行汇聚成一条流 — 与 UI 图标同语言的手绘 SVG，颜色跟随 currentColor */
 export function LogoMark({ size = 22 }: { size?: number }): JSX.Element {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden>
-      <defs>
-        <linearGradient id="cf-logo" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#5e8bff" />
-          <stop offset="1" stopColor="#a371f7" />
-        </linearGradient>
-      </defs>
-      <rect x="2" y="2" width="28" height="28" rx="8" fill="url(#cf-logo)" />
-      <circle cx="10" cy="10" r="2.5" fill="#fff" fillOpacity="0.95" />
-      <circle cx="22" cy="22" r="2.5" fill="#fff" fillOpacity="0.95" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
-        d="M10 12.5v4.5a4 4 0 0 0 4 4h5.5"
-        stroke="#fff"
-        strokeWidth="2"
+        d="M3 7.5h4.5c2.7 0 3 4.5 6 4.5h3M3 16.5h4.5c2.7 0 3-4.5 6-4.5h3"
+        stroke="currentColor"
+        strokeWidth="2.1"
         strokeLinecap="round"
-        fillOpacity="0.9"
+        strokeLinejoin="round"
+      />
+      <path
+        d="m17 8.2 3.8 3.8-3.8 3.8"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   )
